@@ -3,6 +3,7 @@ import React from 'react';
 import config from 'configs/app';
 import { isBech32Address, fromBech32Address } from 'lib/address/bech32';
 import { checkCosmosHash } from 'lib/address/cosmos';
+import { fromZetaChainBech32Address, isZetaChainBech32Address } from 'lib/address/zetachain';
 import useApiQuery from 'lib/api/useApiQuery';
 import useDebounce from 'lib/hooks/useDebounce';
 
@@ -12,7 +13,17 @@ export default function useQuickSearchQuery() {
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   const query = useApiQuery('general:quick_search', {
-    queryParams: { q: isBech32Address(debouncedSearchTerm) ? fromBech32Address(debouncedSearchTerm) : debouncedSearchTerm },
+    queryParams: {
+      q: (() => {
+        if (isZetaChainBech32Address(debouncedSearchTerm)) {
+          return fromZetaChainBech32Address(debouncedSearchTerm);
+        }
+        if (isBech32Address(debouncedSearchTerm)) {
+          return fromBech32Address(debouncedSearchTerm);
+        }
+        return debouncedSearchTerm;
+      })(),
+    },
     queryOptions: { enabled: debouncedSearchTerm.trim().length > 0 },
   });
 

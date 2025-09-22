@@ -4,6 +4,7 @@ import React from 'react';
 import config from 'configs/app';
 import { fromBech32Address, isBech32Address } from 'lib/address/bech32';
 import { checkCosmosHash } from 'lib/address/cosmos';
+import { fromZetaChainBech32Address, isZetaChainBech32Address } from 'lib/address/zetachain';
 import useApiQuery from 'lib/api/useApiQuery';
 import useDebounce from 'lib/hooks/useDebounce';
 import useUpdateValueEffect from 'lib/hooks/useUpdateValueEffect';
@@ -24,7 +25,17 @@ export default function useSearchQuery(withRedirectCheck?: boolean) {
 
   const query = useQueryWithPages({
     resourceName: 'general:search',
-    filters: { q: isBech32Address(debouncedSearchTerm) ? fromBech32Address(debouncedSearchTerm) : debouncedSearchTerm },
+    filters: {
+      q: (() => {
+        if (isZetaChainBech32Address(debouncedSearchTerm)) {
+          return fromZetaChainBech32Address(debouncedSearchTerm);
+        }
+        if (isBech32Address(debouncedSearchTerm)) {
+          return fromBech32Address(debouncedSearchTerm);
+        }
+        return debouncedSearchTerm;
+      })(),
+    },
     options: {
       enabled: debouncedSearchTerm.trim().length > 0,
       placeholderData: generateListStub<'general:search'>(SEARCH_RESULT_ITEM, 50, { next_page_params: SEARCH_RESULT_NEXT_PAGE_PARAMS }),
